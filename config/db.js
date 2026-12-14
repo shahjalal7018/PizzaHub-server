@@ -1,6 +1,10 @@
 
 const { MongoClient } = require("mongodb");
+const dns = require("node:dns");
 require("dotenv").config();
+
+// Use Google DNS and Cloudflare DNS
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const client = new MongoClient(process.env.MONGODB_URI);
 
@@ -29,4 +33,7 @@ function getDB() {
   return db;
 }
 
-module.exports = { connectDB, getDB };
+module.exports = {
+  connectDB,
+  getDB,
+};

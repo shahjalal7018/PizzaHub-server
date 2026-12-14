@@ -35,10 +35,8 @@ async function verifyUser(req, res, next) {
       );
     }
 
-    const { payload } = await jwtVerify(token, JWKS, {
-      issuer: CLIENT_URL,
-      audience: CLIENT_URL,
-    });
+    // Verify JWT signature and expiration
+    const { payload } = await jwtVerify(token, JWKS);
 
     if (!payload.sub) {
       return res.status(401).json({
@@ -78,9 +76,7 @@ async function verifyUser(req, res, next) {
 }
 
 // ADMIN ONLY
-async function verifyAdmin(req, res, next) {
-  const previousNext = next;
-
+function verifyAdmin(req, res, next) {
   verifyUser(req, res, () => {
     if (req.user.role !== "admin") {
       return res.status(403).json({
@@ -89,7 +85,7 @@ async function verifyAdmin(req, res, next) {
     }
 
     req.admin = req.user;
-    previousNext();
+    next();
   });
 }
 
@@ -132,7 +128,6 @@ router.post(
   verifyVendor,
   async (req, res) => {
     try {
-      // Never trust vendorEmail from the request body
       const vendorEmail = req.user.email;
 
       if (!vendorEmail) {
@@ -149,7 +144,6 @@ router.post(
 
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",
-
         payment_method_types: ["card"],
 
         line_items: [

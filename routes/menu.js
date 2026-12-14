@@ -33,10 +33,8 @@ async function verifyVendor(req, res, next) {
       );
     }
 
-    const { payload } = await jwtVerify(token, JWKS, {
-      issuer: CLIENT_URL,
-      audience: CLIENT_URL,
-    });
+    // Verify JWT signature and expiration
+    const { payload } = await jwtVerify(token, JWKS);
 
     if (!payload.sub) {
       return res.status(401).json({
