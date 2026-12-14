@@ -33,10 +33,8 @@ async function verifyAdmin(req, res, next) {
       );
     }
 
-    const { payload } = await jwtVerify(token, JWKS, {
-      issuer: CLIENT_URL,
-      audience: CLIENT_URL,
-    });
+    // Verify JWT without issuer and audience restrictions
+    const { payload } = await jwtVerify(token, JWKS);
 
     if (!payload.sub) {
       return res.status(401).json({
@@ -56,7 +54,7 @@ async function verifyAdmin(req, res, next) {
 
     const admin = await db.collection("user").findOne({
       $or: conditions,
-      role: "admin",
+      role: { $in: ["admin", "Admin"] },
       isBlocked: { $ne: true },
     });
 
@@ -130,7 +128,6 @@ router.patch("/users/:id/status", verifyAdmin, async (req, res) => {
       });
     }
 
-    // Prevent blocking own admin account
     if (
       userId === req.adminAuthId ||
       userId === req.admin.id ||
