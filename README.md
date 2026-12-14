@@ -69,7 +69,7 @@ npm start
 
 Server runs at:
 
-http://localhost:5000
+https://://pizzahub-server-o0rx.onrender.com
 
 ## GitHub Repository
 

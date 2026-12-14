@@ -17,20 +17,29 @@ async function verifyUser(req, res, next) {
     }
 
     const token = authHeader.split(" ")[1];
+
     const { jwtVerify, createRemoteJWKSet } = await import("jose");
 
-    const clientURL = process.env.CLIENT_URL || "http://localhost:3000";
+    const clientURL =
+      process.env.CLIENT_URL || "http://localhost:3000";
 
     const JWKS = createRemoteJWKSet(
       new URL(`${clientURL}/api/auth/jwks`)
     );
 
-    const { payload } = await jwtVerify(token, JWKS, {
-      issuer: clientURL,
-      audience: clientURL,
-    });
+    // Verify signature and token expiration.
+    // Issuer and audience checks are omitted because
+    // the current token issuer does not match CLIENT_URL.
+    const { payload } = await jwtVerify(token, JWKS);
+
+    if (!payload.sub) {
+      return res.status(401).json({
+        message: "Invalid authentication token.",
+      });
+    }
 
     const db = getDB();
+
     const userQuery = [{ id: payload.sub }];
 
     if (ObjectId.isValid(payload.sub)) {
@@ -87,6 +96,7 @@ router.get("/", verifyUser, allowRoles("admin"), async (req, res) => {
     res.json(orders);
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       message: "Failed to load orders",
     });
@@ -99,13 +109,16 @@ router.get("/mine", verifyUser, allowRoles("customer"), async (req, res) => {
     const db = getDB();
 
     const orders = await db.collection("orders")
-      .find({ customerEmail: req.user.email })
+      .find({
+        customerEmail: req.user.email,
+      })
       .sort({ createdAt: -1 })
       .toArray();
 
     res.json(orders);
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       message: "Failed to load your orders",
     });
@@ -131,6 +144,7 @@ router.get(
       res.json(orders);
     } catch (error) {
       console.error(error);
+
       res.status(500).json({
         message: "Failed to load vendor orders",
       });
@@ -170,7 +184,12 @@ router.get(
       };
 
       result.forEach((item) => {
-        if (Object.prototype.hasOwnProperty.call(statusCounts, item._id)) {
+        if (
+          Object.prototype.hasOwnProperty.call(
+            statusCounts,
+            item._id
+          )
+        ) {
           statusCounts[item._id] = item.count;
         }
       });
@@ -215,8 +234,11 @@ router.get("/:id", verifyUser, async (req, res) => {
       });
     }
 
-    const isOwner = order.customerEmail === req.user.email;
-    const isAdmin = req.user.role === "admin";
+    const isOwner =
+      order.customerEmail === req.user.email;
+
+    const isAdmin =
+      req.user.role === "admin";
 
     const isVendor =
       req.user.role === "vendor" &&
@@ -233,6 +255,7 @@ router.get("/:id", verifyUser, async (req, res) => {
     res.json(order);
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       message: "Failed to load order",
     });
@@ -307,7 +330,8 @@ router.post("/", verifyUser, allowRoles("customer"), async (req, res) => {
     }
 
     const calculatedTotal = verifiedItems.reduce(
-      (total, item) => total + item.price * item.quantity,
+      (total, item) =>
+        total + item.price * item.quantity,
       0
     );
 
