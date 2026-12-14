@@ -144,7 +144,7 @@ router.post(
 
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",
-        payment_method_types: ["card"],
+      allowed_payment_method_types: ["card"],
 
         line_items: [
           {
